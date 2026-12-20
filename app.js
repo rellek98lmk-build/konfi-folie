@@ -96,15 +96,34 @@
     c.shadowColor = 'transparent';
   }
 
-  function drawPhoto(c, s, clipFn, box) {
+  function makeDemoImg() {
+    const o = document.createElement('canvas'); o.width = 480; o.height = 360;
+    const g = o.getContext('2d');
+    const sky = g.createLinearGradient(0, 0, 0, 360);
+    sky.addColorStop(0, '#5d6b7d'); sky.addColorStop(.52, '#d88c6a'); sky.addColorStop(.72, '#f5c77e'); sky.addColorStop(1, '#3b332b');
+    g.fillStyle = sky; g.fillRect(0, 0, 480, 360);
+    const sun = g.createRadialGradient(210, 210, 10, 210, 210, 160);
+    sun.addColorStop(0, 'rgba(255,248,215,.95)'); sun.addColorStop(.4, 'rgba(255,190,110,.45)'); sun.addColorStop(1, 'rgba(255,150,80,0)');
+    g.fillStyle = sun; g.fillRect(0, 0, 480, 360);
+    g.fillStyle = '#473c33'; g.beginPath(); g.moveTo(0, 255); g.quadraticCurveTo(160, 238, 480, 260); g.lineTo(480, 360); g.lineTo(0, 360); g.fill();
+    // Stilisierte Personen-Silhouette
+    g.fillStyle = '#2c2520';
+    g.beginPath(); g.arc(240, 145, 36, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.moveTo(175, 360); g.quadraticCurveTo(185, 200, 240, 195); g.quadraticCurveTo(295, 200, 305, 360); g.fill();
+    return o;
+  }
+  const demoImg = makeDemoImg();
+
+  function drawPhoto(c, s, clipFn, box, imgOverride) {
     c.save();
     clipFn();
     const [x, y, w, h] = box;
-    if (state.img) {
-      const im = state.img, z = +$('zoom').value;
+    const im = imgOverride !== undefined ? imgOverride : state.img;
+    if (im) {
+      const z = imgOverride ? 1 : +$('zoom').value;
       const base = Math.max(w / im.width, h / im.height) * z;
       const dw = im.width * base, dh = im.height * base;
-      const px = +$('panx').value, py = +$('pany').value;
+      const px = imgOverride ? 0 : +$('panx').value, py = imgOverride ? 0 : +$('pany').value;
       const dx = x + (w - dw) / 2 + px * (dw - w) / 2;
       const dy = y + (h - dh) / 2 + py * (dh - h) / 2;
       c.drawImage(im, dx, dy, dw, dh);
@@ -155,19 +174,18 @@
     return (l._clip = p);
   }
 
-  function draw(c, l, color, name, quote) {
-    c.setTransform(1, 0, 0, 1, 0, 0);
+  function draw(c, l, color, name, quote, imgOverride) {
     c.clearRect(0, 0, W, H);
     c.fillStyle = color; c.fillRect(0, 0, W, H);
     for (const s of l.shapes) {
       if (s.kind !== 'pic') continue;
       if (s.circle) {
         const [cx, cy, d] = s.circle;
-        drawPhoto(c, s, () => { c.beginPath(); c.arc(cx + d / 2, cy + d / 2, d / 2, 0, Math.PI * 2); c.clip(); }, [cx, cy, d, d]);
+        drawPhoto(c, s, () => { c.beginPath(); c.arc(cx + d / 2, cy + d / 2, d / 2, 0, Math.PI * 2); c.clip(); }, [cx, cy, d, d], imgOverride);
       } else if (s.d) {
-        drawPhoto(c, s, () => c.clip(new Path2D(s.d)), s.box);
+        drawPhoto(c, s, () => c.clip(new Path2D(s.d)), s.box, imgOverride);
       } else {
-        drawPhoto(c, s, () => c.clip(rectBelowTear(l, s.rect)), s.rect);
+        drawPhoto(c, s, () => c.clip(rectBelowTear(l, s.rect)), s.rect, imgOverride);
       }
     }
     // Rissgrafik liegt immer ueber dem Bild und maskiert es
@@ -185,26 +203,36 @@
     draw(ctx, state.layout, state.color, $('name').value || ' ', $('quote').value || ' ');
   }
 
-  // UI
+  // UI: Gliederung in Rissgrafik und Kreisform
   function thumbs() {
     const box = $('layouts'); box.innerHTML = '';
-    LAYOUTS.forEach(l => {
-      const b = document.createElement('button'); b.type = 'button';
-      const t = document.createElement('canvas'); t.width = 480; t.height = 270;
-      b.append(t, l.label);
-      b.onclick = () => { state.layout = l; render(); mark(); };
-      b._l = l; b._c = t; box.append(b);
+    const groups = [
+      { title: 'Rissgrafik', items: LAYOUTS.filter(l => l.variant === 1) },
+      { title: 'Kreisform', items: LAYOUTS.filter(l => l.variant === 2) }
+    ];
+    groups.forEach(gr => {
+      const wrap = document.createElement('div');
+      const h = document.createElement('h3'); h.className = 'group-title'; h.textContent = gr.title;
+      const grid = document.createElement('div'); grid.className = 'layout-grid';
+      gr.items.forEach(l => {
+        const b = document.createElement('button'); b.type = 'button';
+        const t = document.createElement('canvas'); t.width = 480; t.height = 270;
+        b.append(t, l.label);
+        b.onclick = () => { state.layout = l; render(); mark(); };
+        b._l = l; b._c = t; grid.append(b);
+      });
+      wrap.append(h, grid); box.append(wrap);
     });
     mark(); paintThumbs();
   }
   function paintThumbs() {
-    for (const b of $('layouts').children) {
+    for (const b of $('layouts').querySelectorAll('button')) {
       const c = b._c.getContext('2d'); c.save(); c.scale(480 / W, 270 / H);
-      draw(c, b._l, state.color, 'Max Mustermann', 'Dein Konfispruch');
+      draw(c, b._l, state.color, 'Max Mustermann', '"Jesus sagt, ich bin das Licht des Lebens..."\nJoh. 8,15', state.img || demoImg);
       c.restore();
     }
   }
-  function mark() { for (const b of $('layouts').children) b.classList.toggle('on', b._l === state.layout); }
+  function mark() { for (const b of $('layouts').querySelectorAll('button')) b.classList.toggle('on', b._l === state.layout); }
 
   PALETTE.forEach((p, i) => {
     const b = document.createElement('button'); b.type = 'button';
