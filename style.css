@@ -17,3 +17,5 @@ button.primary,#send{display:block;width:100%;padding:10px;margin:8px 0;border-r
 #send{background:#fff}
 .hint{font-size:13px;opacity:.7;margin:6px 0 0}
 .preview h2{margin:0 0 8px;font-size:18px}.preview canvas{width:100%;height:auto;border-radius:6px;box-shadow:0 4px 24px #0008;background:#000}
+.preview{position:sticky;top:12px;align-self:start}
+@media(max-width:900px){.preview{top:0}.preview canvas{max-height:38vh;width:auto;max-width:100%;margin:0 auto;display:block}}

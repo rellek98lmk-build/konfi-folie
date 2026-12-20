@@ -55,31 +55,34 @@
     c.textBaseline = 'alphabetic';
     c.fillStyle = '#fff';
     c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 6; c.shadowOffsetX = 2; c.shadowOffsetY = 3;
-    const ax = b => align === 'right' ? b[0] + b[2] - 10 : b[0] + 10;
+    const M = 30;
+    const clamp = b => { const x0 = Math.max(b[0], M), y0 = Math.max(b[1], M), x1 = Math.min(b[0] + b[2], W - M), y1 = Math.min(b[1] + b[3], H - M); return [x0, y0, x1 - x0, y1 - y0]; };
+    const ax = b => align === 'right' ? b[0] + b[2] : b[0];
 
     // Überschrift: Vorlage 60 pt (V1) / 54 pt (V2) -> bei 1920 px Breite 2 px pro pt
     {
-      const b = l.title, size0 = (l.variant === 1 ? 60 : 54) * 2;
+      const b = clamp(l.title), size0 = (l.variant === 1 ? 60 : 54) * 2;
       let lines = name.trim().split('\n').map(s => s.trim()).filter(Boolean);
       if (lines.length === 1) { const w = lines[0].split(/\s+/); if (w.length > 1) lines = [w[0], w.slice(1).join(' ')]; }
       let size = size0, lh;
-      for (; size > 40; size -= 2) {
+      for (; size > 30; size -= 2) {
         c.font = `${size}px ${TITLE_FONT}`;
         lh = size * 1.05;
-        const wrapped = lines.flatMap(s => wrap(c, s, b[2] - 20));
-        if (wrapped.length * lh <= b[3] && wrapped.every(s => c.measureText(s).width <= b[2] - 20)) { lines = wrapped; break; }
+        const wrapped = lines.flatMap(s => wrap(c, s, b[2]));
+        if (wrapped.length * lh <= b[3] && wrapped.every(s => c.measureText(s).width <= b[2])) { lines = wrapped; break; }
       }
       c.font = `${size}px ${TITLE_FONT}`;
-      lines.forEach((s, i) => c.fillText(s, ax(b), b[1] + size * 0.95 + i * lh));
+      const top = l.id.includes('unten') ? b[1] : b[1] + (b[3] - lines.length * lh) / 2;
+      lines.forEach((s, i) => c.fillText(s, ax(b), top + size * 0.9 + i * lh));
     }
     // Konfispruch: Vorlage 28 pt -> 56 px
     {
-      const b = l.body;
+      const b = clamp(l.body);
       let size = 56, lines, lh;
-      for (; size >= 28; size -= 2) {
+      for (; size >= 20; size -= 2) {
         c.font = `${size}px ${BODY_FONT}`;
         lh = size * 1.25;
-        lines = wrap(c, quote.trim(), b[2] - 20);
+        lines = wrap(c, quote.trim(), b[2]);
         if (lines.length * lh <= b[3]) break;
       }
       lines.forEach((s, i) => c.fillText(s, ax(b), b[1] + size * 0.95 + i * lh));
@@ -109,26 +112,48 @@
     c.restore();
   }
 
+  // Bildflaeche = Rechteck abzueglich allem, was unterhalb der unteren Kante der Rissgrafik liegt
+  function rectBelowTear(l, r) {
+    if (l._clip) return l._clip;
+    const [rx, ry, rw, rh] = r, solid = l.shapes.find(s => s.kind === 'solid');
+    const p = new Path2D();
+    if (!solid) { p.rect(rx, ry, rw, rh); return (l._clip = p); }
+    const o = document.createElement('canvas'); o.width = W; o.height = H;
+    const oc = o.getContext('2d', { willReadFrequently: true });
+    oc.fill(new Path2D(solid.d));
+    const data = oc.getImageData(0, 0, W, H).data, step = 4, pts = [];
+    for (let x = Math.floor(rx); x <= rx + rw; x += step) {
+      let y = H - 1;
+      for (; y >= 0; y--) if (data[(y * W + Math.min(x, W - 1)) * 4 + 3] > 8) break;
+      pts.push([x, y >= 0 ? Math.min(y, ry + rh) : (pts.length ? pts[pts.length - 1][1] : ry + rh)]);
+    }
+    if (pts.length && pts[pts.length - 1][0] < rx + rw) pts.push([rx + rw, pts[pts.length - 1][1]]);
+    p.moveTo(rx, ry); p.lineTo(rx + rw, ry);
+    for (let i = pts.length - 1; i >= 0; i--) p.lineTo(pts[i][0], pts[i][1]);
+    p.closePath();
+    return (l._clip = p);
+  }
   function draw(c, l, color, name, quote) {
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, W, H);
     c.fillStyle = color; c.fillRect(0, 0, W, H);
     for (const s of l.shapes) {
+      if (s.kind !== 'pic') continue;
+      if (s.circle) {
+        const [cx, cy, d] = s.circle;
+        drawPhoto(c, s, () => { c.beginPath(); c.arc(cx + d / 2, cy + d / 2, d / 2, 0, Math.PI * 2); c.clip(); }, [cx, cy, d, d]);
+      } else if (s.d) {
+        drawPhoto(c, s, () => c.clip(new Path2D(s.d)), s.box);
+      } else {
+        drawPhoto(c, s, () => c.clip(rectBelowTear(l, s.rect)), s.rect);
+      }
+    }
+    // Rissgrafik liegt immer ueber dem Bild und maskiert es
+    for (const s of l.shapes) {
       if (s.kind === 'solid') { c.fillStyle = '#fff'; c.fill(new Path2D(s.d)); }
-      else if (s.kind === 'tex') {
-        if (paper.complete && paper.naturalWidth) {
-          c.save(); c.globalAlpha = .57; c.clip(new Path2D(s.d));
-          c.fillStyle = c.createPattern(paper, 'repeat'); c.fillRect(0, 0, W, H); c.restore();
-        }
-      } else if (s.kind === 'pic') {
-        if (s.circle) {
-          const [cx, cy, d] = s.circle;
-          drawPhoto(c, s, () => { c.beginPath(); c.arc(cx + d / 2, cy + d / 2, d / 2, 0, Math.PI * 2); c.clip(); }, [cx, cy, d, d]);
-        } else if (s.d) {
-          drawPhoto(c, s, () => c.clip(new Path2D(s.d)), s.box);
-        } else {
-          drawPhoto(c, s, () => { c.beginPath(); c.rect(...s.rect); c.clip(); }, s.rect);
-        }
+      else if (s.kind === 'tex' && paper.complete && paper.naturalWidth) {
+        c.save(); c.globalAlpha = .57; c.clip(new Path2D(s.d));
+        c.fillStyle = c.createPattern(paper, 'repeat'); c.fillRect(0, 0, W, H); c.restore();
       }
     }
     drawText(c, l, name, quote);
@@ -201,6 +226,7 @@
     $('mailhint').textContent = 'Das Bild wurde gespeichert und dein Mailprogramm geöffnet – bitte die Datei „' + fileName() + '“ als Anhang hinzufügen.';
   };
 
+  window.__konfi = { state, render, LAYOUTS, PALETTE };
   thumbs(); render();
   const refresh = () => { render(); paintThumbs(); };
   if (document.fonts) {
