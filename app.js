@@ -112,7 +112,7 @@
     c.restore();
   }
 
-  // Bildflaeche = Rechteck abzueglich allem, was unterhalb der unteren Kante der Rissgrafik liegt
+  // Bildflaeche = Rechteck abzueglich allem, was jenseits der Rissgrafik liegt
   function rectBelowTear(l, r) {
     if (l._clip) return l._clip;
     const [rx, ry, rw, rh] = r, solid = l.shapes.find(s => s.kind === 'solid');
@@ -121,18 +121,34 @@
     const o = document.createElement('canvas'); o.width = W; o.height = H;
     const oc = o.getContext('2d', { willReadFrequently: true });
     oc.fill(new Path2D(solid.d));
-    const data = oc.getImageData(0, 0, W, H).data, step = 4, pts = [];
-    for (let x = Math.floor(rx); x <= rx + rw; x += step) {
-      let y = H - 1;
-      for (; y >= 0; y--) if (data[(y * W + Math.min(x, W - 1)) * 4 + 3] > 8) break;
-      pts.push([x, y >= 0 ? Math.min(y, ry + rh) : (pts.length ? pts[pts.length - 1][1] : ry + rh)]);
+    const data = oc.getImageData(0, 0, W, H).data, step = 4;
+    if (l.id.includes('unten')) {
+      const pts = [];
+      for (let x = Math.floor(rx); x <= rx + rw; x += step) {
+        let y = H - 1;
+        for (; y >= 0; y--) if (data[(y * W + Math.min(x, W - 1)) * 4 + 3] > 8) break;
+        pts.push([x, y >= 0 ? Math.min(y, ry + rh) : (pts.length ? pts[pts.length - 1][1] : ry + rh)]);
+      }
+      if (pts.length && pts[pts.length - 1][0] < rx + rw) pts.push([rx + rw, pts[pts.length - 1][1]]);
+      p.moveTo(rx, ry); p.lineTo(rx + rw, ry);
+      for (let i = pts.length - 1; i >= 0; i--) p.lineTo(pts[i][0], pts[i][1]);
+      p.closePath();
+    } else {
+      const pts = [];
+      for (let y = Math.floor(ry); y <= ry + rh; y += step) {
+        let x = W - 1;
+        for (; x >= 0; x--) if (data[(Math.min(y, H - 1) * W + x) * 4 + 3] > 8) break;
+        pts.push([x >= 0 ? Math.min(x, rx + rw) : (pts.length ? pts[pts.length - 1][0] : rx + rw), y]);
+      }
+      if (pts.length && pts[pts.length - 1][1] < ry + rh) pts.push([pts[pts.length - 1][0], ry + rh]);
+      p.moveTo(rx, ry);
+      for (const pt of pts) p.lineTo(pt[0], pt[1]);
+      p.lineTo(rx, ry + rh);
+      p.closePath();
     }
-    if (pts.length && pts[pts.length - 1][0] < rx + rw) pts.push([rx + rw, pts[pts.length - 1][1]]);
-    p.moveTo(rx, ry); p.lineTo(rx + rw, ry);
-    for (let i = pts.length - 1; i >= 0; i--) p.lineTo(pts[i][0], pts[i][1]);
-    p.closePath();
     return (l._clip = p);
   }
+
   function draw(c, l, color, name, quote) {
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, W, H);
@@ -167,7 +183,7 @@
   function thumbs() {
     const box = $('layouts'); box.innerHTML = '';
     LAYOUTS.forEach(l => {
-      const b = document.createElement('button');
+      const b = document.createElement('button'); b.type = 'button';
       const t = document.createElement('canvas'); t.width = 480; t.height = 270;
       b.append(t, l.label);
       b.onclick = () => { state.layout = l; render(); mark(); };
@@ -185,7 +201,7 @@
   function mark() { for (const b of $('layouts').children) b.classList.toggle('on', b._l === state.layout); }
 
   PALETTE.forEach((p, i) => {
-    const b = document.createElement('button');
+    const b = document.createElement('button'); b.type = 'button';
     b.style.background = p.c; b.title = p.name; b.setAttribute('aria-label', p.name);
     b.onclick = () => { state.color = p.c; for (const x of $('colors').children) x.classList.remove('on'); b.classList.add('on'); render(); paintThumbs(); };
     if (!i) b.classList.add('on');

@@ -12,7 +12,7 @@
 <body>
 <header><h1>Konfi-Vorstellung</h1><p>Erstelle deine Vorstellungsfolie in 5 Schritten.</p></header>
 <main>
- <section class="controls">
+ <form class="controls" autocomplete="on" onsubmit="return false;">
   <fieldset><legend>1 · Folienaufbau</legend>
    <div id="layouts" class="layouts"></div>
    <p class="hint">Tipp: Blickt man auf dem Foto nach links, wähle „Text links · Bild rechts“ – und umgekehrt.</p>
@@ -24,19 +24,19 @@
    <label class="row">Vertikal verschieben <input type="range" id="pany" min="-1" max="1" step="0.01" value="0"></label>
   </fieldset>
   <fieldset><legend>3 · Texte</legend>
-   <label>Name (Überschrift)<input type="text" id="name" value="Max Mustermann" maxlength="40"></label>
-   <label>Konfirmationsspruch (Text)<textarea id="quote" rows="5" maxlength="400">"Jesus sagt, ich bin das Licht des Lebens, wer zu mir kommt, wird nicht wandeln in der Finsternis, sondern das Licht des Lebens haben."
+   <label>Name (Überschrift)<input type="text" id="name" name="name" autocomplete="name" value="Max Mustermann" maxlength="40"></label>
+   <label>Konfirmationsspruch (Text)<textarea id="quote" name="quote" rows="5" maxlength="400">"Jesus sagt, ich bin das Licht des Lebens, wer zu mir kommt, wird nicht wandeln in der Finsternis, sondern das Licht des Lebens haben."
 Joh. 8,15</textarea></label>
    <p class="hint">Eine neue Zeile (Enter) z. B. für die Bibelstelle.</p>
   </fieldset>
   <fieldset><legend>4 · Hintergrundfarbe</legend><div id="colors" class="colors"></div></fieldset>
   <fieldset><legend>5 · Exportieren &amp; senden</legend>
-   <button id="download" class="primary">Als Bild speichern (PNG)</button>
-   <label>E-Mail-Adresse<input type="email" id="mail" placeholder="z. B. konfi@gemeinde.de"></label>
-   <button id="send">Per E-Mail senden</button>
+   <button type="button" id="download" class="primary">Als Bild speichern (PNG)</button>
+   <label>E-Mail-Adresse<input type="email" id="mail" name="email" autocomplete="email" placeholder="z. B. konfi@gemeinde.de"></label>
+   <button type="button" id="send">Per E-Mail senden</button>
    <p class="hint" id="mailhint"></p>
   </fieldset>
- </section>
+ </form>
  <section class="preview"><h2>Vorschau</h2><canvas id="cv" width="1920" height="1080"></canvas></section>
 </main>
 <script src="layouts.js"></script>
