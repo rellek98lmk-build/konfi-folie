@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Konfi-Vorstellung – Folie erstellen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Archivo+Narrow&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1>Konfi-Vorstellung</h1><p>Erstelle deine Vorstellungsfolie in 5 Schritten.</p></header>
+<main>
+ <section class="controls">
+  <fieldset><legend>1 · Folienaufbau</legend>
+   <div id="layouts" class="layouts"></div>
+   <p class="hint">Tipp: Blickt man auf dem Foto nach links, wähle „Text links · Bild rechts“ – und umgekehrt.</p>
+  </fieldset>
+  <fieldset><legend>2 · Bild</legend>
+   <input type="file" id="photo" accept="image/*">
+   <label class="row">Ausschnitt vergrößern <input type="range" id="zoom" min="1" max="3" step="0.01" value="1"></label>
+   <label class="row">Horizontal verschieben <input type="range" id="panx" min="-1" max="1" step="0.01" value="0"></label>
+   <label class="row">Vertikal verschieben <input type="range" id="pany" min="-1" max="1" step="0.01" value="0"></label>
+  </fieldset>
+  <fieldset><legend>3 · Texte</legend>
+   <label>Name (Überschrift)<input type="text" id="name" value="Max Mustermann" maxlength="40"></label>
+   <label>Konfirmationsspruch (Text)<textarea id="quote" rows="5" maxlength="400">"Jesus sagt, ich bin das Licht des Lebens, wer zu mir kommt, wird nicht wandeln in der Finsternis, sondern das Licht des Lebens haben."
+Joh. 8,15</textarea></label>
+   <p class="hint">Eine neue Zeile (Enter) z. B. für die Bibelstelle.</p>
+  </fieldset>
+  <fieldset><legend>4 · Hintergrundfarbe</legend><div id="colors" class="colors"></div></fieldset>
+  <fieldset><legend>5 · Exportieren &amp; senden</legend>
+   <button id="download" class="primary">Als Bild speichern (PNG)</button>
+   <label>E-Mail-Adresse<input type="email" id="mail" placeholder="z. B. konfi@gemeinde.de"></label>
+   <button id="send">Per E-Mail senden</button>
+   <p class="hint" id="mailhint"></p>
+  </fieldset>
+ </section>
+ <section class="preview"><h2>Vorschau</h2><canvas id="cv" width="1920" height="1080"></canvas></section>
+</main>
+<script src="layouts.js"></script>
+<script src="app.js"></script>
+</body></html>
