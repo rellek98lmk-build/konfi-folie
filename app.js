@@ -55,7 +55,7 @@
     c.textBaseline = 'alphabetic';
     c.fillStyle = '#fff';
     c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 6; c.shadowOffsetX = 2; c.shadowOffsetY = 3;
-    const M = 30;
+    const M = 80;
     const clamp = b => { const x0 = Math.max(b[0], M), y0 = Math.max(b[1], M), x1 = Math.min(b[0] + b[2], W - M), y1 = Math.min(b[1] + b[3], H - M); return [x0, y0, x1 - x0, y1 - y0]; };
     const ax = b => align === 'right' ? b[0] + b[2] : b[0];
 
