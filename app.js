@@ -59,9 +59,15 @@
     const clamp = b => { const x0 = Math.max(b[0], M), y0 = Math.max(b[1], M), x1 = Math.min(b[0] + b[2], W - M), y1 = Math.min(b[1] + b[3], H - M); return [x0, y0, x1 - x0, y1 - y0]; };
     const ax = b => align === 'right' ? b[0] + b[2] : b[0];
 
+    const GAP = 45;
+    const bodyBox = clamp(l.body);
+    const titleBottom = bodyBox[1] - GAP;
+
     // Überschrift: Vorlage 60 pt (V1) / 54 pt (V2) -> bei 1920 px Breite 2 px pro pt
+    // Fester Abstand zum Konfispruch; bei Umbruch erweitert sich der Name nach oben
     {
       const b = clamp(l.title), size0 = (l.variant === 1 ? 60 : 54) * 2;
+      const maxH = Math.max(60, titleBottom - M);
       let lines = name.trim().split('\n').map(s => s.trim()).filter(Boolean);
       if (lines.length === 1) { const w = lines[0].split(/\s+/); if (w.length > 1) lines = [w[0], w.slice(1).join(' ')]; }
       let size = size0, lh;
@@ -69,15 +75,15 @@
         c.font = `${size}px ${TITLE_FONT}`;
         lh = size * 1.05;
         const wrapped = lines.flatMap(s => wrap(c, s, b[2]));
-        if (wrapped.length * lh <= b[3] && wrapped.every(s => c.measureText(s).width <= b[2])) { lines = wrapped; break; }
+        if (wrapped.length * lh <= maxH && wrapped.every(s => c.measureText(s).width <= b[2])) { lines = wrapped; break; }
       }
       c.font = `${size}px ${TITLE_FONT}`;
-      const top = l.id.includes('unten') ? b[1] : b[1] + (b[3] - lines.length * lh) / 2;
+      const top = titleBottom - lines.length * lh;
       lines.forEach((s, i) => c.fillText(s, ax(b), top + size * 0.9 + i * lh));
     }
     // Konfispruch: Vorlage 28 pt -> 56 px
     {
-      const b = clamp(l.body);
+      const b = bodyBox;
       let size = 56, lines, lh;
       for (; size >= 20; size -= 2) {
         c.font = `${size}px ${BODY_FONT}`;
